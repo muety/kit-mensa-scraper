@@ -28,7 +28,8 @@ import edu.kit.aifb.atks.mensascraper.lib.*;
 public class Main {
     public static void main(String[]args) {
         final KITMensaScraper mensa = new KITMensaScraper();
-        final List<MensaMeal> meals = mensa.fetchMeals(MensaLocation.ADENAUERRING, LocalDate.now());
+        final var location = MensaLocation.ADENAUERRING;
+        final List<MensaMeal> meals = mensa.fetchMeals(location, LocalDate.now(location.getZoneId()));
         meals.forEach(System.out::println);
     }
 }
@@ -83,7 +84,7 @@ MensaMeal(name=Insalata piccola - kleiner Blattsalat mit Tomate, Gurke und Ei, l
 ```
 
 ## CLI
-We also provide a very minimalistic command-line application to run the scraper for a given day.
+The CLI accepts a date in `YYYY-MM-DD` format. If omitted, it uses the current date at the canteen (Europe/Berlin).
 
 ### Usage
 ```bash

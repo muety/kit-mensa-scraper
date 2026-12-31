@@ -14,7 +14,7 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.LocalDate;
-import java.time.temporal.WeekFields;
+import java.time.temporal.IsoFields;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -34,7 +34,7 @@ public class KITMensaScraper {
      * Create new default scraper instance.
      */
     public KITMensaScraper() {
-        clock = Clock.systemDefaultZone();
+        clock = Clock.systemUTC();
         cache = new HashMap<>();
         http = HttpClient.newBuilder()
                 .followRedirects(HttpClient.Redirect.NORMAL)
@@ -55,21 +55,23 @@ public class KITMensaScraper {
      * Fetch list of meals for a given canteen and given day. Currently, only "Mensa am Adenauerring" is supported. Note that you cannot request data for past days.
      *
      * @param location Which canteen (aka. Mensa) to request meals for.
-     * @param day      Which date to request meals for. Must be larger or equal than today ({@code LocalDate.now()}). Usually, only data for the upcoming 5 weeks is available.
+     * @param day      Which date to request meals for. Must be today or later in the canteen's time zone. Usually, only data for the upcoming 5 weeks is available.
      * @return List of meals or empty list if no data is available.
      * @throws MensaScraperException Thrown if requested date is invalid or if anything else went wrong while downloading and parsing the menu.
      */
     public List<MensaMeal> fetchMeals(MensaLocation location, LocalDate day) {
+        final var today = LocalDate.now(clock.withZone(location.getZoneId()));
+        if (day.isBefore(today)) {
+            throw new MensaScraperException("you can only fetch data from today or later");  // TODO: proper exceptions
+        }
+
         var cacheKey = new Tuple<>(location, day);
         if (!noCache && cache.containsKey(cacheKey)) {
             return cloneMeals(cache.get(cacheKey));
         }
 
-        if (day.isBefore(LocalDate.now(clock))) {
-            throw new MensaScraperException("you can only fetch data from today or later");  // TODO: proper exceptions
-        }
-
-        final URI url = URI.create(String.format("%s/%s?kw=%d", BASE_URL, location.getKey(), day.get(WeekFields.of(Locale.getDefault()).weekOfWeekBasedYear())));
+        final int week = day.get(IsoFields.WEEK_OF_WEEK_BASED_YEAR);
+        final URI url = URI.create(String.format(Locale.ROOT, "%s/%s?kw=%d", BASE_URL, location.getKey(), week));
         final HttpResponse<InputStream> response;
         try {
             response = http.send(HttpRequest.newBuilder()
