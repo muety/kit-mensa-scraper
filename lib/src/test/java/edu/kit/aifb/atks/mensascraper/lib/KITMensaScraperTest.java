@@ -92,6 +92,25 @@ class KITMensaScraperTest {
     }
 
     @Test
+    void testFetchMealsWhenClientIsAlreadyOnTheNextDay() throws IllegalAccessException {
+        final var clock = Clock.fixed(Instant.parse("2023-05-09T17:00:00Z"), ZoneId.of("Asia/Shanghai"));
+        FieldUtils.writeField(sut, "clock", clock, true);
+
+        assertFalse(sut.fetchMeals(MensaLocation.ADENAUERRING, LocalDate.of(2023, Month.MAY, 9)).isEmpty());
+    }
+
+    @Test
+    void testFetchMealsAfterMidnightAtTheCanteen() throws IllegalAccessException {
+        final var day = LocalDate.of(2023, Month.MAY, 9);
+        assertFalse(sut.fetchMeals(MensaLocation.ADENAUERRING, day).isEmpty());
+
+        final var clock = Clock.fixed(Instant.parse("2023-05-09T22:30:00Z"), ZoneId.of("America/Los_Angeles"));
+        FieldUtils.writeField(sut, "clock", clock, true);
+
+        assertThrows(MensaScraperException.class, () -> sut.fetchMeals(MensaLocation.ADENAUERRING, day));
+    }
+
+    @Test
     void testFetchMealsEmptyMenu() throws IOException, InterruptedException {
         final ArgumentCaptor<HttpRequest> captor1 = ArgumentCaptor.forClass(HttpRequest.class);
 
